@@ -26,6 +26,7 @@ namespace SparkXPrintConsole
         public MainForm()
         {
             InitializeComponent();
+            using (var icon = typeof(MainForm).Assembly.GetManifestResourceStream("app.ico")!) this.Icon = new Icon(icon);
             ApplyDarkTitleBar();
             _settings = AppSettings.Load();
 
