@@ -544,7 +544,7 @@ DIAGRAM_HTML = r"""<!DOCTYPE html>
 def main():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     html_path = os.path.join(base_dir, "architecture.html")
-    png_path = os.path.join(base_dir, "architecture_pipeline.png")
+    png_path = os.path.join(base_dir, "docs", "images", "architecture-pipeline.png")
     edge_path = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 
     with open(html_path, "w", encoding="utf-8") as f:
@@ -565,12 +565,12 @@ def main():
 
     if os.path.exists(png_path):
         im = Image.open(png_path)
-        print(f"Generated architecture.png successfully: {im.size}, format: {im.format}")
+        print(f"Generated {png_path}: {im.size}, format: {im.format}")
         # Clean up temporary html
         if os.path.exists(html_path):
             os.remove(html_path)
     else:
-        print("Error: architecture.png was not generated!")
+        print(f"Error: {png_path} was not generated!")
 
 if __name__ == "__main__":
     main()
