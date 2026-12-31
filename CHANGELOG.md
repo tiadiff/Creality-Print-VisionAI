@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6 – 2027-01-01
+
+- **Other sites can no longer use the local server.** In all the earlier versions, while the server was running, a page of any site open on the PC could get the picture of the camera, change the print speed or pause the print. Recent versions of Chrome and Edge ask for permission first, other browsers may not. Now the server answers only this PC and the panel in Creality Print.
+- **The picture of the defect is back in the alarm.** It belongs to the script inside Creality Print: run the installer again to see it.
+
 ## 1.1.5 – 2026-12-31
 
 - **The detection works with the upscaler off.** From version 1.1.1, in the GPU mode, every picture ended in an error unless the upscaler had been turned on first: no defect was seen and no print was paused.

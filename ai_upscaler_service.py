@@ -41,6 +41,7 @@ from printer_telemetry import (
 from stringing_detector import StringingWatchdog, context_from_telemetry, decode_image_bytes
 
 import cp_lifecycle
+import local_access
 
 HOST = "127.0.0.1"
 PORT = 8088
@@ -442,10 +443,21 @@ async def ws_upscale_handler(request):
 
 
 CORS = {
-    "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "*",
 }
+
+
+@web.middleware
+async def local_requests_only(request, handler):
+    """Refuse the pages of other sites, and let the panel read the answers. See local_access.py."""
+    client_port = request.transport.get_extra_info("peername")[1]
+    if not local_access.is_allowed(request.headers, client_port, PORT):
+        return web.json_response({"ok": False, "error": "Forbidden origin"}, status=403)
+    response = await handler(request)
+    if not response.prepared:
+        response.headers.update(local_access.cors_headers(request.headers))
+    return response
 
 
 async def handle_options(request):
@@ -661,7 +673,7 @@ async def handle_printer_pause(request):
 async def handle_snapshot(request):
     if latest_jpeg is None:
         return web.Response(status=503, text="No AI frame ready yet", headers=CORS)
-    return web.Response(body=latest_jpeg, content_type="image/jpeg", headers=CORS)
+    return web.Response(body=latest_jpeg, content_type="image/jpeg", headers={**CORS, "Cache-Control": "no-store"})
 
 
 async def handle_server_manager_launch(request):
@@ -782,7 +794,7 @@ async def handle_server_stop(request):
     )
 
 
-app = web.Application()
+app = web.Application(middlewares=[local_requests_only])
 app.router.add_get("/ws_upscale", ws_upscale_handler)
 app.router.add_get("/status", handle_status)
 app.router.add_get("/snapshot", handle_snapshot)

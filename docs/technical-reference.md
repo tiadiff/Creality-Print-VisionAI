@@ -342,9 +342,20 @@ Creality Vision AI continuously analyzes decoded chamber frames from the SparkX 
 
 ### 4. Local Server Lifecycle Supervisor (`server_manager.py`, Port `8089`)
 To let Creality Print inspect status, start, stop, and restart the `:8088` AI backend without external terminals:
-* **Localhost Control Daemon:** [`server_manager.py`](../server_manager.py) runs silently under `pythonw.exe` on `127.0.0.1:8089` using only the Python standard library, enforcing loopback `Origin` checks and capturing child logs under `%LOCALAPPDATA%\CrealityVisionAI\logs\ai_server.log`.
+* **Localhost Control Daemon:** [`server_manager.py`](../server_manager.py) runs silently under `pythonw.exe` on `127.0.0.1:8089` using only the Python standard library, answering only this PC and the panel, and capturing child logs under `%LOCALAPPDATA%\CrealityVisionAI\logs\ai_server.log`.
 * **HTTP Control Endpoints:** Exposes `GET /control/status`, `POST /control/start`, `POST /control/stop`, `POST /control/restart`, and `GET /control/logs`, seamlessly switching between `ai_upscaler_service.py` (Full GPU DirectML + Stringing AI) and `printer_telemetry.py` (CPU Telemetry + Stringing AI). Both `:8088` servers also expose `POST /server/stop` and enriched `GET /status` so even manually launched `.bat` instances can be stopped from Creality Print.
 * **Per-User Windows Auto-Start:** [`install_upscaler.ps1`](../install_upscaler.ps1) registers `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\CrealityVisionAISupervisor` (no UAC elevation required) and starts the controller immediately.
+
+### 5. Who Can Use the Local Servers (`local_access.py`)
+The servers on `:8088` and `:8089` listen only on `127.0.0.1`, but a page of any site open on the PC can send requests there. [`local_access.py`](../local_access.py) checks every request before any command, WebSocket included:
+
+| Request | Answer |
+| :--- | :--- |
+| A program of the PC, an address typed by hand, a page on `localhost` | Accepted |
+| The panel in Creality Print. Its page is a local file, so its origin is `null` | Accepted if the browser has the name `Creality-Slicer/`, or if the connection comes from the WebView2 of `CrealityPrint.exe` |
+| A page of another site, also with a hidden origin or with its own name pointed to `127.0.0.1` | `403` |
+
+The log has one line for each refused site, `[Access] Request refused`. The answers never have `Access-Control-Allow-Origin: *`, because they can contain the picture of the camera.
 
 ---
 
@@ -463,6 +474,7 @@ Tested on **NVIDIA GeForce RTX 4070 (12GB VRAM)**, host system **Intel Core i7-1
 ├── stringing_detector.py        # Multi-orientation ridge stringing/spaghetti detector & auto-pause engine
 ├── server_manager.py            # Localhost supervisor (:8089) for in-app Start/Stop/Restart/Status/Logs
 ├── cp_lifecycle.py              # Windows Toolhelp32 process watcher & automatic Creality Print closing lifecycle
+├── local_access.py              # Refuses the requests of other sites to the local servers
 ├── upscale.js                   # Injected CEF script (DOM observer, canvas overlay, HUD, stringing boxes, server/speed/telemetry UI)
 ├── CronoPrint/                  # Integrated SparkX CronoPrint telemetry & history console (.NET 8 WinForms + WebView2)
 │   ├── Avvia_SparkX_Console.bat # Standalone launcher script

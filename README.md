@@ -74,7 +74,7 @@ The original page of Creality Print comes back.
 
 ## How it works
 
-`upscale.js` runs inside the device page of Creality Print and sends the frames of the camera to a local server in Python. The server enlarges them with DirectML, looks for thin loose filaments with OpenCV, reads the state of the printer from Moonraker, and sends everything back to the page. The server only listens on your own PC.
+`upscale.js` runs inside the device page of Creality Print and sends the frames of the camera to a local server in Python. The server enlarges them with DirectML, looks for thin loose filaments with OpenCV, reads the state of the printer from Moonraker, and sends everything back to the page. The server only listens on your own PC, and it does not answer the web pages that you visit.
 
 ![Diagram of Creality Vision AI: the script in Creality Print, the local server with the AI model, and the printer](docs/images/architecture-pipeline.png)
 

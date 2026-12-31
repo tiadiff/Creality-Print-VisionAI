@@ -1,4 +1,4 @@
-// Creality Print: Real-ESRGAN (RTX 4070) video enhancement, high-refresh smoothing,
+// Creality Print: Real-ESRGAN video enhancement, high-refresh smoothing,
 // and a fine-grained print speed slider injected into the original "Printing speed" section.
 (function () {
     console.log("[Upscaler] init");
@@ -1807,6 +1807,7 @@
                 <div style="font-size:11px;color:#cbd5e1;margin-bottom:4px;font-weight:600">Zone segnalate (ignora falso allarme):</div>
                 <div id="agyAlertRegionsList" style="display:flex;flex-direction:column;gap:4px"></div>
             </div>
+            <img class="agy-str-alert-img" alt="Foto del difetto rilevato" onerror="this.style.display='none'">
             <div class="agy-str-alert-actions">
                 <button type="button" class="primary" id="btnAlertDismiss" title="Rimuove l'allarme e riprende il monitoraggio senza alterare la memoria della camera">✓ Risolto (Fili rimossi)</button>
                 <button type="button" id="btnAlertAck" title="Continua a stampare ignorando queste zone per evitare ulteriori pause">✕ Ignora zone &amp; Continua</button>

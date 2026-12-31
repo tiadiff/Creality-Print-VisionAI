@@ -18,7 +18,7 @@ Also launches the integrated CronoPrint console (`CronoPrint/`) silently.
 
 Security:
   - Binds strictly to 127.0.0.1 (never exposed to LAN).
-  - Enforces localhost/loopback Origin pinning on mutating endpoints.
+  - Answers only this PC and the panel in Creality Print, not the pages of other sites (`local_access.py`).
   - Uses only Python standard library (~12 MB RAM, 0% CPU idle).
 """
 
@@ -28,7 +28,6 @@ import argparse
 import importlib.util
 import json
 import os
-import re
 import shutil
 import socket
 import subprocess
@@ -43,6 +42,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
 
 import cp_lifecycle
+import local_access
 
 CTRL_HOST = "127.0.0.1"
 CTRL_PORT = 8089
@@ -66,17 +66,7 @@ CRONOPRINT_HTML = os.path.join(CRONOPRINT_DIR, "printer_history.html")
 CRONOPRINT_SCRIPT = os.path.join(CRONOPRINT_DIR, "generate_printer_report.py")
 CRONOPRINT_PROC = "sparkxprintconsole.exe"
 
-_LOCAL_ORIGIN_RE = re.compile(r"^https?://(127\.0\.0\.1|localhost)(:\d{1,5})?$", re.IGNORECASE)
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-
-
-def _is_allowed_origin(origin: Optional[str]) -> bool:
-    if not origin:
-        return True
-    o = origin.strip()
-    if o == "null" or o.startswith("file://"):
-        return True
-    return bool(_LOCAL_ORIGIN_RE.match(o))
 
 
 def _resolve_python_exe(candidate: Optional[str] = None) -> str:
@@ -761,8 +751,8 @@ def create_supervisor_server(
 
     class Handler(BaseHTTPRequestHandler):
         def _send_cors(self, origin: Optional[str]) -> None:
-            allow_origin = origin.strip() if (origin and _is_allowed_origin(origin)) else "*"
-            self.send_header("Access-Control-Allow-Origin", allow_origin)
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin.strip())
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "*")
@@ -779,8 +769,8 @@ def create_supervisor_server(
 
         def _check_origin(self) -> Tuple[bool, Optional[str]]:
             origin = self.headers.get("Origin")
-            if not _is_allowed_origin(origin):
-                self._send_json({"ok": False, "error": "Forbidden origin"}, status=403, origin=origin)
+            if not local_access.is_allowed(self.headers, self.client_address[1], self.server.server_port):
+                self._send_json({"ok": False, "error": "Forbidden origin"}, status=403)
                 return False, origin
             return True, origin
 

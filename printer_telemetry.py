@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import cp_lifecycle
+import local_access
 
 REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -1324,8 +1325,18 @@ def create_standalone_server(
         print(f"[StringingAI] Unavailable in standalone mode ({exc})")
 
     class Handler(BaseHTTPRequestHandler):
+        def parse_request(self) -> bool:
+            """Refuse the pages of other sites before any command. See local_access.py."""
+            if not super().parse_request():
+                return False
+            if local_access.is_allowed(self.headers, self.client_address[1], self.server.server_port):
+                return True
+            self.send_error(403, "Forbidden origin")
+            return False
+
         def _send_cors_headers(self) -> None:
-            self.send_header("Access-Control-Allow-Origin", "*")
+            for name, value in local_access.cors_headers(self.headers).items():
+                self.send_header(name, value)
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "*")
 
