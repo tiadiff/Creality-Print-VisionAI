@@ -29,11 +29,9 @@ It was made on a **Creality SparkX i7** and is meant for the **K1** and **K1 Max
 
 You need Windows 10 or 11, Creality Print 7.3 in its default folder, and [Python 3.12 or later](https://www.python.org/downloads/windows/) (64-bit). The upscaler also needs a DirectX 12 graphics card.
 
-1. Get the code and its libraries:
+1. Download the ZIP from the [latest release](https://github.com/tiadiff/Creality-Print-VisionAI/releases/latest) and extract it to a folder that you will keep, or clone this repository. Open PowerShell in that folder and get the libraries:
 
    ```powershell
-   git clone https://github.com/tiadiff/Creality-Print-VisionAI.git
-   cd Creality-Print-VisionAI
    python -m venv .venv
    .\.venv\Scripts\pip install -r requirements.txt
    ```
@@ -46,7 +44,7 @@ You need Windows 10 or 11, Creality Print 7.3 in its default folder, and [Python
 
    It keeps a copy of the original page of Creality Print, then adds one script to it.
 
-The AI model is already in the repository.
+The AI model is already in the ZIP and in the repository.
 
 ## How to use it
 
@@ -61,7 +59,7 @@ The panel is in Italian.
 - **It can be wrong.** The detection lowers the risk, it does not replace a look at the printer from time to time.
 - The upscaler makes the picture clearer, but it cannot show details that the camera has not seen.
 - **After an update of Creality Print** the add-on may disappear. Run the installer again.
-- On a GeForce RTX 4070, a 640 × 360 picture becomes 1080p in about 17 ms and takes 580 MB of video memory. On a slower card, choose a smaller input.
+- On a GeForce RTX 4070, a 640 × 360 picture becomes 1080p in about 17 ms and takes 580 MB of video memory. On a slower card, choose a smaller input. If the PC has two graphics cards and the picture is slow, set Python to *High performance* in *Settings > System > Display > Graphics*.
 - The `CronoPrint` folder has an early copy of the print history. The current version is [a project of its own](https://github.com/tiadiff/Creality-SparkX-CronoPrint).
 
 ## Remove it

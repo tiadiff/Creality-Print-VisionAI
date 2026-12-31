@@ -1,5 +1,5 @@
 @echo off
-title Creality Vision AI Engine & Controller
+title Creality Vision AI Engine ^& Controller
 cd /d "%~dp0"
 
 REM Avvia silenziosamente il controller locale (:8089) se disponibile

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 – 2026-12-31
+
+- The release has one ZIP, with only what the add-on needs. The file `v1.1.3.zip` of the previous release was the console of CronoPrint by mistake.
+- `Avvia_AI_Upscaler.bat` no longer shows an error about *Controller* when it starts. The rest of the program is the same.
+
 ## 1.1.3 – 2026-11-12
 
 - The address of the printer is found by itself: from the environment variables, the settings of the supervisor, Creality Print or the [tray widget](https://github.com/tiadiff/creality-sparkx-widgety). It no longer waits for an old address when the printer changes IP.
