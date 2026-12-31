@@ -1,6 +1,6 @@
 """
 Creality SparkX i7 Deep AI Real-ESRGAN Upscaler Service
-Runs on the NVIDIA RTX 4070 via ONNX Runtime DirectML.
+Runs on the fastest graphics card of the PC via ONNX Runtime DirectML.
 
 Wire protocol (WebSocket /ws_upscale, binary frames):
   client -> server : u32 seq | u16 width | u16 height | RGBA bytes (width*height*4)
@@ -19,6 +19,7 @@ import asyncio
 import json
 import os
 import struct
+import subprocess
 import threading
 import time
 import urllib.parse
@@ -37,7 +38,7 @@ from printer_telemetry import (
     resolve_default_printer_ip,
     validate_printer_ip,
 )
-from stringing_detector import StringingWatchdog, context_from_telemetry
+from stringing_detector import StringingWatchdog, context_from_telemetry, decode_image_bytes
 
 import cp_lifecycle
 
@@ -50,7 +51,21 @@ DEFAULT_PRINTER_IP = resolve_default_printer_ip("192.168.78.54")
 MOONRAKER_URL = f"http://{DEFAULT_PRINTER_IP}:7125"
 WORKERS = 3
 
+# Where the model runs, in order of preference. Windows can give Python the power saving
+# card, too slow for a live picture, so the fastest one is asked for by name.
+AI_DEVICES = (
+    (
+        "fastest graphics card",
+        "DmlExecutionProvider",
+        {"performance_preference": "high_performance", "device_filter": "gpu"},
+    ),
+    ("first graphics card", "DmlExecutionProvider", {"device_id": 0}),
+    ("processor", "CPUExecutionProvider", {}),
+)
+WARMUP_SIZES = ((480, 270), (640, 360), (960, 540))
+
 session = None
+ai_device = None
 session_lock = threading.Lock()  # GPU queue is serialised, CPU stages run in parallel
 executor = ThreadPoolExecutor(max_workers=WORKERS)
 telemetry_executor = ThreadPoolExecutor(max_workers=3)
@@ -64,31 +79,53 @@ STARTED_AT = time.time()
 _shutdown_event: Optional[asyncio.Event] = None
 
 
+def error_text(error: Exception) -> str:
+    """Message of an error in plain ASCII. Windows writes the ones of the graphics card in its own encoding."""
+    if isinstance(error, UnicodeDecodeError):
+        text = error.object.decode("mbcs", errors="replace")
+    else:
+        text = str(error)
+    return text.strip().encode("ascii", errors="replace").decode("ascii")
+
+
+def open_ai_session(provider: str, options: dict):
+    """Load the model on one device and run it once with every input size of the panel."""
+    so = ort.SessionOptions()
+    so.enable_mem_pattern = False  # required by the DirectML provider
+    so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    # With its own fallback, ONNX Runtime would go straight to the processor.
+    sess = ort.InferenceSession(MODEL_PATH, so, providers=[(provider, options)], enable_fallback=0)
+    for _w, _h in WARMUP_SIZES:
+        sess.run(None, {"input_u8": np.zeros((1, _h, _w, 3), np.uint8)})
+    return sess
+
+
 def init_ai_session():
-    global session
+    global session, ai_device
     if session is not None:
         return session
 
     print("=" * 65)
-    print("Creality Real-ESRGAN AI Engine (RTX 4070, fused GPU pipeline)")
+    print("Creality Real-ESRGAN AI Engine (fused GPU pipeline)")
     print("=" * 65)
 
     if not os.path.exists(MODEL_PATH):
         raise SystemExit("Fused model missing: run build_fused_model.py first.")
 
-    so = ort.SessionOptions()
-    so.enable_mem_pattern = False  # required by the DirectML provider
-    so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    sess = ort.InferenceSession(
-        MODEL_PATH, so, providers=[("DmlExecutionProvider", {"device_id": 0}), "CPUExecutionProvider"]
-    )
-    print(f"[AI] Providers: {sess.get_providers()}")
+    for name, provider, options in AI_DEVICES:
+        try:
+            sess = open_ai_session(provider, options)
+        except Exception as e:
+            print(f"[AI] The {name} cannot run the model: {error_text(e)}")
+            continue
+        print(f"[AI] The model runs on the {name}. Providers: {sess.get_providers()}")
+        print("[AI] Warmup complete.")
+        session = sess
+        ai_device = name
+        return session
 
-    for _w, _h in ((480, 270), (640, 360), (960, 540)):
-        sess.run(None, {"input_u8": np.zeros((1, _h, _w, 3), np.uint8)})
-    print("[AI] Warmup complete.")
-    session = sess
-    return session
+    raise SystemExit("No graphics card and no processor of this PC can run the model.")
+
 
 latest_jpeg = None
 current_printer_speed = 100
@@ -427,6 +464,7 @@ async def handle_status(request):
             "upscale_enabled": bool(ai_config.get("upscale_enabled", True)),
             "stringing_available": True,
             "printer_ip": active_printer_ip,
+            "device": ai_device,
             "providers": session.get_providers() if session is not None else [],
             "stats": stats,
             "config": ai_config,

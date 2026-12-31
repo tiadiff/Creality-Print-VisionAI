@@ -59,7 +59,7 @@ The panel is in Italian.
 - **It can be wrong.** The detection lowers the risk, it does not replace a look at the printer from time to time.
 - The upscaler makes the picture clearer, but it cannot show details that the camera has not seen.
 - **After an update of Creality Print** the add-on may disappear. Run the installer again.
-- On a GeForce RTX 4070, a 640 × 360 picture becomes 1080p in about 17 ms and takes 580 MB of video memory. On a slower card, choose a smaller input. If the PC has two graphics cards and the picture is slow, set Python to *High performance* in *Settings > System > Display > Graphics*.
+- On a GeForce RTX 4070, a 640 × 360 picture becomes 1080p in about 17 ms and takes 580 MB of video memory. On a slower card, choose a smaller input. If the PC has two graphics cards, the upscaler takes the faster one, also when Windows is set to save power.
 - The `CronoPrint` folder has an early copy of the print history. The current version is [a project of its own](https://github.com/tiadiff/Creality-SparkX-CronoPrint).
 
 ## Remove it

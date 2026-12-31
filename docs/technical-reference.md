@@ -183,6 +183,7 @@ post = [
 * **Output Tensor:** `output_u8` with shape `[1, 4H, 4W, 3]` and data type `uint8`.
 * **DirectML Execution Provider (`DmlExecutionProvider`):** 
   Executes natively on Microsoft DirectX 12 compute queues. `so.enable_mem_pattern = False` is enforced to satisfy DirectML memory heap allocation constraints.
+* **Choice of the Device:** `AI_DEVICES` in `ai_upscaler_service.py` lists the devices in order: the card that Windows ranks as high performance, the first card of the PC, then the processor. The service uses the first one that loads the model and completes the warmup. The log and the `device` field of `GET /status` tell which one it is.
 * **Warmup Allocation:** During service boot, the engine pre-compiles and executes shader pipelines against $(480 \times 270)$, $(640 \times 360)$, and $(960 \times 540)$ geometries, eliminating runtime JIT shader compilation stutter.
 
 ---

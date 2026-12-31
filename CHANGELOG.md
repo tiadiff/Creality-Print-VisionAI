@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.5 – 2026-12-31
+
+- **The detection works with the upscaler off.** From version 1.1.1, in the GPU mode, every picture ended in an error unless the upscaler had been turned on first: no defect was seen and no print was paused.
+- **On a PC with two graphics cards, the upscaler takes the faster one,** also when Windows is set to save power. If that card cannot run the model, it tries the first one of the PC and then the processor, and the log tells why.
+- In the CPU mode, a false alarm can be ignored and the *CronoPrint* button opens the report. Both ended in an error.
+- In the GPU mode, the *Server Manager* button opens its window also when only the AI server is running.
+
 ## 1.1.4 – 2026-12-31
 
 - The release has one ZIP, with only what the add-on needs. The file `v1.1.3.zip` of the previous release was the console of CronoPrint by mistake.

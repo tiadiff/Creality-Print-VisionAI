@@ -22,7 +22,7 @@ if %errorlevel%==0 (
 if exist ".\.venv\Scripts\python.exe" (
     echo ========================================================
     echo   Avvio Servizio AI Super-Resolution ^(Real-ESRGAN^)
-    echo   Dispositivo di calcolo: NVIDIA GeForce RTX 4070
+    echo   Dispositivo di calcolo: scheda grafica piu veloce del PC
     echo ========================================================
     echo.
     .\.venv\Scripts\python.exe ai_upscaler_service.py

@@ -31,6 +31,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import cp_lifecycle
 
+REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Default nozzle filament cross-sectional area for 1.75 mm filament (mm^2)
 DEFAULT_FILAMENT_DIAMETER_MM = 1.75
@@ -1357,6 +1358,15 @@ def create_standalone_server(
                 raise ValueError(f"Payload too large: {clen} bytes")
             return self.rfile.read(clen)
 
+        def _read_json(self) -> dict:
+            """JSON object in the body of the request, or an empty one."""
+            raw_body = self._read_body()
+            try:
+                data = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+            except ValueError:
+                data = {}
+            return data if isinstance(data, dict) else {}
+
         def do_OPTIONS(self) -> None:
             self.send_response(204)
             self._send_cors_headers()
@@ -1421,12 +1431,7 @@ def create_standalone_server(
                         self._send_json({"ok": False, "error": "Stringing AI module unavailable"}, status=503)
                         return
                     ip = validate_printer_ip(ip_raw, default_ip)
-                    data = {}
-                    if length > 0:
-                        try:
-                            data = json.loads(self.rfile.read(length).decode("utf-8"))
-                        except Exception:
-                            data = {}
+                    data = self._read_json()
                     if not data and "id" in qs:
                         data["id"] = qs["id"][0]
                     if not data and "point_x" in qs:
@@ -1443,12 +1448,7 @@ def create_standalone_server(
                         self._send_json({"ok": False, "error": "Stringing AI module unavailable"}, status=503)
                         return
                     ip = validate_printer_ip(ip_raw, default_ip)
-                    data = {}
-                    if length > 0:
-                        try:
-                            data = json.loads(self.rfile.read(length).decode("utf-8"))
-                        except Exception:
-                            data = {}
+                    data = self._read_json()
                     if not data and "id" in qs:
                         data["id"] = qs["id"][0]
                     self._send_json(watchdog.unignore_defect_region(data, ip))
@@ -1585,12 +1585,7 @@ def create_standalone_server(
                         self._send_json({"ok": False, "error": "Stringing AI module unavailable"}, status=503)
                         return
                     ip = validate_printer_ip(ip_raw, default_ip)
-                    data = {}
-                    if length > 0:
-                        try:
-                            data = json.loads(self.rfile.read(length).decode("utf-8"))
-                        except Exception:
-                            data = {}
+                    data = self._read_json()
                     if not data and "id" in qs:
                         data["id"] = qs["id"][0]
                     if not data and "point_x" in qs:
@@ -1607,12 +1602,7 @@ def create_standalone_server(
                         self._send_json({"ok": False, "error": "Stringing AI module unavailable"}, status=503)
                         return
                     ip = validate_printer_ip(ip_raw, default_ip)
-                    data = {}
-                    if length > 0:
-                        try:
-                            data = json.loads(self.rfile.read(length).decode("utf-8"))
-                        except Exception:
-                            data = {}
+                    data = self._read_json()
                     if not data and "id" in qs:
                         data["id"] = qs["id"][0]
                     self._send_json(watchdog.unignore_defect_region(data, ip))
